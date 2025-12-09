@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Live Room | Achievers Club</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #000;
+      padding: 10px;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      transition: background 0.2s ease;
+    }
+
+    body.immersive-active {
+      overflow: hidden;
+      background: #000;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-bottom: 10px;
+      transition: 0.2s ease;
+      font-size: 13px;
+    }
+
+    body.immersive-active .meta {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .timer-badge {
+      padding: 4px 12px;
+      border-radius: 50px;
+      border: 1px solid #4b5563;
+      font-weight: 600;
+      font-size: 13px;
+      background: rgba(17, 24, 39, 0.9);
+    }
+
+    .viewers {
+      padding: 4px 12px;
+      border-radius: 50px;
+      border: 1px solid #2563eb;
+      background: rgba(17, 24, 39, 0.8);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .video-shell {
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid #374151;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      background: #000;
+      transition: 0.25s ease;
+    }
+
+    .video-wrapper.immersive {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      z-index: 999;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    video {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .video-wrapper.immersive video {
+      transform: rotate(90deg);
+      width: 100vh;
+      height: 100vw;
+    }
+
+    .live-floating {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      z-index: 5;
+    }
+
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      background: #dc2626;
+      border-radius: 50px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #fff;
+    }
+
+    .rotate-btn {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      padding: 6px 12px;
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid #4b5563;
+      color: #fff;
+      border-radius: 50px;
+      font-size: 12px;
+      display: flex;
+      gap: 6px;
+      cursor: pointer;
+      z-index: 5;
+    }
+
+    .unmute-hint {
+      position: absolute;
+      bottom: 55px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(17, 24, 39, 0.85);
+      padding: 8px 14px;
+      border-radius: 50px;
+      font-size: 11px;
+      border: 1px solid #4b5563;
+      transition: 0.2s ease;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="shell">
+
+    <div class="meta">
+      <div class="timer-badge" id="timer">00:00:00</div>
+      <div class="viewers"><span>👥</span><span id="viewersText">1500 watching</span></div>
+    </div>
+
+    <div class="video-shell">
+      <div class="video-wrapper" id="videoWrapper">
+
+        <!-- YAHAN SIRF LOCAL FILE HAI -->
+        <video
+          id="liveVideo"
+          src="demio.mp4"
+          playsinline
+          autoplay
+          muted
+        ></video>
+
+        <div class="live-floating">
+          <div class="live-pill">
+            <span class="live-dot"></span> LIVE
+          </div>
+        </div>
+
+        <button class="rotate-btn" id="rotateBtn">⤢ Rotate</button>
+
+        <div class="unmute-hint" id="unmuteHint">
+          Tap to enable sound
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById("liveVideo");
+    const timer = document.getElementById("timer");
+    const viewersText = document.getElementById("viewersText");
+    const hint = document.getElementById("unmuteHint");
+    const rotateBtn = document.getElementById("rotateBtn");
+    const wrapper = document.getElementById("videoWrapper");
+
+    let immersive = false;
+    let start = null;
+    let timerInt = null;
+    let viewers = Math.floor(Math.random() * (2183 - 1393 + 1)) + 1393;
+
+    function startTimer() {
+      if (timerInt) return;
+      start = Date.now();
+      timerInt = setInterval(() => {
+        const sec = Math.floor((Date.now() - start) / 1000);
+        const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        timer.textContent = `${h}:${m}:${s}`;
+      }, 1000);
+    }
+
+    function startViewers() {
+      setInterval(() => {
+        let change = Math.floor(Math.random() * 31) - 10;
+        viewers += change;
+        if (viewers < 1393) viewers = 1393;
+        if (viewers > 2183) viewers = 2183;
+        viewersText.textContent = viewers + " watching";
+      }, 10000);
+    }
+
+    video.addEventListener("loadeddata", () => {
+      video.play().catch(() => {});
+      startTimer();
+      startViewers();
+    });
+
+    // pause ko allow nahi karna
+    video.addEventListener("pause", () => {
+      setTimeout(() => {
+        if (!video.ended && video.paused) {
+          video.play().catch(() => {});
+        }
+      }, 150);
+    });
+
+    video.addEventListener("click", () => {
+      if (video.muted) {
+        video.muted = false;
+        video.play().catch(() => {});
+      }
+      hint.style.opacity = 0;
+      setTimeout(() => (hint.style.display = "none"), 200);
+    });
+
+    rotateBtn.addEventListener("click", () => {
+      immersive = !immersive;
+      wrapper.classList.toggle("immersive", immersive);
+      document.body.classList.toggle("immersive-active", immersive);
+    });
+
+    document.addEventListener("contextmenu", e => e.preventDefault());
+  </script>
+
+</body>
+</html>
